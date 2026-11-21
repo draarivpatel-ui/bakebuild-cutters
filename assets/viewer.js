@@ -6,6 +6,9 @@ const probe = document.createElement("canvas").getContext("2d", { willReadFreque
 /** Resolve any CSS colour the browser understands (including oklch) to a three.js Color. */
 export function cssColor(value, fallback = "#888888") {
   try {
+    if (typeof CSS !== "undefined" && typeof CSS.supports === "function" && !CSS.supports("color", value)) {
+      return new T.Color(fallback);
+    }
     probe.clearRect(0, 0, 1, 1);
     probe.fillStyle = "#000";
     probe.fillStyle = value;
@@ -22,10 +25,10 @@ export function token(name) {
 }
 
 const VIEWS = {
-  iso: [1, -1.15, 0.9],
-  top: [0.0001, -0.0001, 1],
-  front: [0, -1, 0.12],
-  side: [1, 0, 0.12],
+  iso: { dir: [1, -1.15, 0.9], up: [0, 0, 1] },
+  top: { dir: [0, 0, 1], up: [0, 1, 0] },
+  front: { dir: [0, -1, 0.12], up: [0, 0, 1] },
+  side: { dir: [1, 0, 0.12], up: [0, 0, 1] },
 };
 
 export async function createViewer(host, { meshes, edgeAngle = 24, onPick, label = "3D model" }) {
@@ -41,7 +44,7 @@ export async function createViewer(host, { meshes, edgeAngle = 24, onPick, label
   renderer.setClearColor(0x000000, 0);
   host.appendChild(renderer.domElement);
   renderer.domElement.tabIndex = 0;
-  renderer.domElement.setAttribute("role", "img");
+  renderer.domElement.setAttribute("role", "application");
   renderer.domElement.setAttribute("aria-label", `${label}. Drag to orbit, scroll to zoom, arrow keys to pan.`);
 
   const scene = new T.Scene();
@@ -113,7 +116,9 @@ export async function createViewer(host, { meshes, edgeAngle = 24, onPick, label
     if (box.isEmpty()) return;
     const center = box.getCenter(new T.Vector3());
     const radius = box.getSize(new T.Vector3()).length() / 2;
-    const dir = new T.Vector3(...VIEWS[view]).normalize();
+    const v = VIEWS[view];
+    camera.up.set(...v.up);
+    const dir = new T.Vector3(...v.dir).normalize();
     const dist = (radius / Math.sin(T.MathUtils.degToRad(camera.fov) / 2)) * 0.95;
     controls.target.copy(center);
     camera.position.copy(center).addScaledVector(dir, dist);

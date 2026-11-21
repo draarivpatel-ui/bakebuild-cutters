@@ -60,6 +60,17 @@ export function kv(dl, rows) {
 /** Arrow-key tablist. panels maps tab id to a panel element. */
 export function tabs(list, panels, onChange) {
   const buttons = [...list.querySelectorAll("button")];
+  buttons.forEach((b) => {
+    const panel = panels[b.dataset.tab];
+    if (!panel) return;
+    let bid = b.getAttribute("id");
+    if (!bid) { bid = `tab-${b.dataset.tab}`; b.setAttribute("id", bid); }
+    let pid = panel.getAttribute("id");
+    if (!pid) { pid = `panel-${b.dataset.tab}`; panel.setAttribute("id", pid); }
+    b.setAttribute("aria-controls", pid);
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", bid);
+  });
   const select = (id, focus = false) => {
     buttons.forEach((b) => {
       const on = b.dataset.tab === id;
@@ -94,7 +105,7 @@ export function bench(root, groups, manifest) {
         h("div", {}, h("span", { class: "fname", text: f.path }), m && h("span", { class: "hash", text: `sha256 ${m.sha256.slice(0, 16)}...` })),
         h("div", { class: "fdesc", text: f.desc }),
         h("div", { class: "fsize", text: m ? fmtBytes(m.bytes) : "" }),
-        h("div", { class: "actions" }, copyBtn, h("a", { class: "btn primary", href: f.path, download: f.path.split("/").pop() }, "Download")));
+        h("div", { class: "actions" }, copyBtn, h("a", { class: "btn primary", href: f.path, download: f.path.split("/").pop(), "aria-label": `Download ${f.path}` }, "Download")));
     }),
   ]));
 }

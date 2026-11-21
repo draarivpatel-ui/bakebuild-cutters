@@ -14,3 +14,10 @@ Sizes above are measured from the STEP files by `tools/inspect_cad.py`. The blad
 `index.html` is a static page (3D viewer, plan view, measurements, downloads) served by GitHub Pages. To run it locally, serve the folder with `python3 -m http.server` and open `http://localhost:8000/`.
 
 ![BakeBuild CAD Render](./bakebuild_cutters_cad.png)
+
+## Testing
+
+- `npm test` runs the Node suite (`node --test`): unit tests for the `assets/ui.js` helpers, DOM interaction tests, page contracts and repository compliance scans.
+- `python3 -m pytest -q tests/` runs the geometry suite over the shipped STEP and STL files via `tools/geometry_checks.py` (standard library plus pytest; build123d is not required).
+- `python3 tools/inspect_cad.py` regenerates `assets/model.json` from the STEP files (needs build123d and shapely).
+- `DEVPOST_UPGRADE.md` records the repair log and verification for this revamp.
