@@ -15,6 +15,8 @@
 <link rel="modulepreload" href="assets/three-bundle.min.js">
 <link rel="modulepreload" href="assets/viewer.js">
 <link rel="modulepreload" href="assets/ui.js">
+<link rel="modulepreload" href="assets/cutter-lab.js">
+<link rel="modulepreload" href="assets/lab-ui.js">
 <style>
   :root { --accent: oklch(66% 0.13 22); --accent-ink: oklch(44% 0.13 22); --accent-wash: oklch(93% 0.04 22); }
   [hidden] { display: none !important; }
@@ -40,6 +42,7 @@
   <a href="#model">Viewer</a>
   <a href="#parts">Measurements</a>
   <a href="#fit">Build fit</a>
+  <a href="#lab">FDM lab</a>
   <a href="#files">Downloads</a>
   <a href="#notes">Notes</a>
 </nav>
@@ -100,6 +103,13 @@
       <div class="head"><h2>Build volume fit</h2></div>
       <div class="fits" id="fits"></div>
       <p id="fit-note">Each cutter is printed on its own.</p>
+    </div>
+  </section>
+
+  <section id="lab">
+    <div class="wrap">
+      <div class="head"><h2>FDM printability lab</h2></div>
+      <div id="lab-body"><p class="lab-offline">The printability lab loads with assets/cutter-lab.js. Serve this folder over HTTP to run it.</p></div>
     </div>
   </section>
 
@@ -252,10 +262,11 @@ try {
     );
   }
 
-  function select(id) {
-    selected = selected === id ? null : id;
+  function select(id, { toggle = true } = {}) {
+    selected = toggle ? (selected === id ? null : id) : id;
     if (viewer) viewer.setHighlight(selected);
     document.querySelectorAll("#part-rows tr").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.id === selected)));
+    if (labApi) labApi.setSelected(selected);
     drawPlan();
     inspect();
   }
@@ -276,6 +287,20 @@ try {
     return tr;
   }));
   inspect();
+
+  // ---- FDM printability lab (degrades gracefully if the module is absent)
+  let labApi = null;
+  try {
+    const labMod = await import("./assets/lab-ui.js");
+    labApi = labMod.mountLab({
+      root: $("#lab-body"),
+      model,
+      onSelect: (id) => select(id, { toggle: false }),
+    });
+  } catch (err) {
+    labApi = null;
+    console.warn("printability lab unavailable:", err);
+  }
 
   // ---- build volume fit
   $("#fits").replaceChildren(...parts.map((p) => h("div", { class: "note" },

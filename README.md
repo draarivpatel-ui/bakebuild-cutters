@@ -13,11 +13,15 @@ Sizes above are measured from the STEP files by `tools/inspect_cad.py`. The blad
 
 `index.html` is a static page (3D viewer, plan view, measurements, downloads) served by GitHub Pages. To run it locally, serve the folder with `python3 -m http.server` and open `http://localhost:8000/`.
 
+## FDM printability lab
+
+The page's FDM printability lab (`assets/cutter-lab.js`, pure deterministic ESM, no dependencies) audits the measured geometry: a 3-cutter x nozzle x filament comparator table with shoelace cross-section areas and perimeters recomputed live from `assets/model.json`, lip-to-blade mechanical advantage, wall-to-nozzle ratios with honest FAIL/TIGHT/GOOD statuses (cutter 2's 0.406 mm wall fails on 0.60 and 0.80 mm nozzles), build-plate headroom, solid filament mass and cost estimates. Two interactive SVG charts plot the wall-clearance frontier and the grip-vs-edge pressure profile. A proof-brief exporter stamps one canonical SHA-256 digest across the on-page fingerprint, JSON, formula-safe CSV and Markdown exports, with a verify button and a one-unit tamper demo. Lab state persists in a fail-closed `#bbclab=` URL hash, and an in-page runner executes 32 deterministic self-tests.
+
 ![BakeBuild CAD Render](./bakebuild_cutters_cad.png)
 
 ## Testing
 
-- `npm test` runs the Node suite (`node --test`): unit tests for the `assets/ui.js` helpers, DOM interaction tests, page contracts and repository compliance scans.
-- `python3 -m pytest -q tests/` runs the geometry suite over the shipped STEP and STL files via `tools/geometry_checks.py` (standard library plus pytest; build123d is not required).
+- `npm test` runs the Node suite (`node --test`, 431 tests): unit tests for `assets/ui.js` and `assets/cutter-lab.js` (SHA-256 against node:crypto over a 256-length sweep, canonical JSON, the hash codec, geometry cross-checks, the nozzle x filament matrix, CSV safety and digest parity), DOM interaction tests, page contracts and repository compliance scans.
+- `python3 -m pytest -q tests/` runs the 66-test geometry suite over the shipped STEP and STL files via `tools/geometry_checks.py` (standard library plus pytest; build123d is not required).
 - `python3 tools/inspect_cad.py` regenerates `assets/model.json` from the STEP files (needs build123d and shapely).
 - `DEVPOST_UPGRADE.md` records the repair log and verification for this revamp.
