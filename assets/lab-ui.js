@@ -190,7 +190,8 @@ export function mountLab({ root, model, onSelect }) {
         ? svg("circle", { class: "pt-dot", cx: m.x, cy: m.y, r: 3.4, style: `fill:${m.col};stroke:var(--color-ink);stroke-width:1` })
         : svg("rect", { class: "pt-dot", x: m.x - 3, y: m.y - 3, width: 6, height: 6,
           style: `fill:var(--color-paper);stroke:${m.col};stroke-width:1.4` });
-      const g = svg("g", { class: "lab-pt", tabindex: "0", role: "button", "aria-label": label, opacity: dim ? 0.25 : 1 },
+      const g = svg("g", { class: "lab-pt", tabindex: "0", role: "button", "aria-label": label,
+        "aria-pressed": String(state.sel === m.id), opacity: dim ? 0.25 : 1 },
         svg("circle", { class: "lab-hit", cx: m.x, cy: m.y, r: rad, "pointer-events": "all" }), shape);
       const pick = () => onSelect && onSelect(m.id);
       g.addEventListener("click", pick);
@@ -252,6 +253,7 @@ export function mountLab({ root, model, onSelect }) {
       g.setAttribute("class", "lab-bar-group");
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
+      g.setAttribute("aria-pressed", String(state.sel === d.id));
       g.setAttribute("aria-label", `${d.id.replace(/_/g, " ")}, lip ${fmt(d.lipArea, 0)} mm2, blade ${fmt(d.bladeArea, 0)} mm2, ${fmt(d.factor, 1)}x concentration`);
       g.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); }

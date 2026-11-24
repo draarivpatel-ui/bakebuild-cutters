@@ -43,14 +43,24 @@ export function toast(msg) {
 }
 
 export async function copy(text, button) {
+  let copied = false;
   try {
     await navigator.clipboard.writeText(text);
+    copied = true;
   } catch {
     const ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text;
-    document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    document.body.append(ta);
+    ta.select();
+    try {
+      copied = typeof document.execCommand === "function" && document.execCommand("copy") === true;
+    } catch {
+      copied = false;
+    }
+    ta.remove();
   }
-  toast("Copied to clipboard");
-  if (button) { button.classList.add("is-done"); setTimeout(() => button.classList.remove("is-done"), 1200); }
+  toast(copied ? "Copied to clipboard" : "Copy failed. Clipboard access is unavailable.");
+  if (copied && button) { button.classList.add("is-done"); setTimeout(() => button.classList.remove("is-done"), 1200); }
+  return copied;
 }
 
 export function kv(dl, rows) {
@@ -60,6 +70,7 @@ export function kv(dl, rows) {
 /** Arrow-key tablist. panels maps tab id to a panel element. */
 export function tabs(list, panels, onChange) {
   const buttons = [...list.querySelectorAll("button")];
+  if (!buttons.length) return () => {};
   buttons.forEach((b) => {
     const panel = panels[b.dataset.tab];
     if (!panel) return;
@@ -72,6 +83,7 @@ export function tabs(list, panels, onChange) {
     panel.setAttribute("aria-labelledby", bid);
   });
   const select = (id, focus = false) => {
+    if (!buttons.some((b) => b.dataset.tab === id)) return;
     buttons.forEach((b) => {
       const on = b.dataset.tab === id;
       b.setAttribute("aria-selected", on);
@@ -85,7 +97,16 @@ export function tabs(list, panels, onChange) {
     b.addEventListener("click", () => select(b.dataset.tab));
     b.addEventListener("keydown", (e) => {
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (d) { e.preventDefault(); select(buttons[(i + d + buttons.length) % buttons.length].dataset.tab, true); }
+      if (d) {
+        e.preventDefault();
+        select(buttons[(i + d + buttons.length) % buttons.length].dataset.tab, true);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        select(buttons[0].dataset.tab, true);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        select(buttons[buttons.length - 1].dataset.tab, true);
+      }
     });
   });
   select(buttons.find((b) => b.getAttribute("aria-selected") === "true")?.dataset.tab ?? buttons[0].dataset.tab);

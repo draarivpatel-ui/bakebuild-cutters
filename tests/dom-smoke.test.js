@@ -34,6 +34,7 @@ test('head includes complete OpenGraph and Twitter meta tags plus inline SVG fav
 test('skip-link targets matching main landmark id and noscript fallback is present', () => {
   assert.match(html, /<a\s+class="[^"]*skip-link[^"]*"\s+href="#main-content">Skip to main content<\/a>/);
   assert.match(html, /<main[^>]+id="main-content"/);
+  assert.match(html, /<main[^>]+tabindex="-1"/, 'main landmark can receive keyboard focus from the skip link');
   assert.match(html, /<noscript>[\s\S]+?<\/noscript>/i);
 });
 

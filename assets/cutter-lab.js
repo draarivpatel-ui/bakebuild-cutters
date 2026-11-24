@@ -171,6 +171,13 @@ export function b64urlDecode(str) {
   }
   if (str.length === 0) return new Uint8Array(0);
   const val = (ch) => (ch === "-" ? 62 : ch === "_" ? 63 : B64_REV.get(ch));
+  const rem = str.length % 4;
+  if (rem === 2 && (val(str[str.length - 1]) & 0x0f) !== 0) {
+    throw new TypeError("invalid base64url input");
+  }
+  if (rem === 3 && (val(str[str.length - 1]) & 0x03) !== 0) {
+    throw new TypeError("invalid base64url input");
+  }
   const out = [];
   for (let i = 0; i < str.length; i += 4) {
     const chunk = str.slice(i, i + 4);
@@ -274,8 +281,10 @@ export function sectionAt(part, z) {
 
 export function printability(wallMinMm, nozzleMm) {
   const ratio = wallMinMm / nozzleMm;
-  if (!Number.isFinite(ratio) || ratio <= 0) {
-    return { ratio, code: "fail", label: "FAIL", detail: "no measurable wall" };
+  if (typeof wallMinMm !== "number" || typeof nozzleMm !== "number" ||
+      !Number.isFinite(wallMinMm) || !Number.isFinite(nozzleMm) ||
+      wallMinMm <= 0 || nozzleMm <= 0 || !Number.isFinite(ratio)) {
+    return { ratio, code: "fail", label: "FAIL", detail: "wall and nozzle must be positive finite millimetre values" };
   }
   if (ratio < 1) {
     return { ratio, code: "fail", label: "FAIL", detail: "thinnest wall is under one extrusion line" };
@@ -286,11 +295,47 @@ export function printability(wallMinMm, nozzleMm) {
   return { ratio, code: "good", label: "GOOD", detail: "two or more perimeters fit" };
 }
 
+function requireNonNegativeFinite(value, name) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new RangeError(`${name} must be a finite non-negative number`);
+  }
+  return value;
+}
+
+function requirePositiveFinite(value, name) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`${name} must be a positive finite number`);
+  }
+  return value;
+}
+
+function validateMeasuredPart(part) {
+  if (!part || typeof part !== "object") throw new TypeError("part must be an object");
+  const id = String(part.id || "part");
+  if (!Array.isArray(part.size) || part.size.length !== 3) {
+    throw new TypeError(`${id} size must be a three-axis millimetre array`);
+  }
+  part.size.forEach((v, i) => requireNonNegativeFinite(v, `${id} size[${i}]`));
+  requireNonNegativeFinite(part.volume_mm3, `${id} volume_mm3`);
+  if (!part.wall || typeof part.wall !== "object") {
+    throw new TypeError(`${id} wall measurement is missing`);
+  }
+  const min = requirePositiveFinite(part.wall.min, `${id} wall minimum`);
+  const mean = requirePositiveFinite(part.wall.mean, `${id} wall mean`);
+  if (min > mean + 1e-9) throw new RangeError(`${id} wall minimum cannot exceed wall mean`);
+}
+
 export function analyzePart(part) {
+  validateMeasuredPart(part);
   const lip = sectionAt(part, 3.0);
   const blade = sectionAt(part, 18.0);
-  const lipM = lip ? sectionMetrics(lip) : { area: 0, perimeter: 0 };
-  const bladeM = blade ? sectionMetrics(blade) : { area: 0, perimeter: 0 };
+  if (!lip) throw new TypeError(`${part.id} requires a measured z=3 lip section`);
+  if (!blade) throw new TypeError(`${part.id} requires a measured z=18 blade section`);
+  const lipM = sectionMetrics(lip);
+  const bladeM = sectionMetrics(blade);
+  if (!(lipM.area > 0) || !(bladeM.area > 0)) {
+    throw new RangeError(`${part.id} measured lip and blade section areas must be positive`);
+  }
   const widest = Math.max(part.size[0], part.size[1]);
   return {
     id: part.id,
@@ -304,7 +349,7 @@ export function analyzePart(part) {
     lipPerimeter: lipM.perimeter,
     bladeArea: bladeM.area,
     bladePerimeter: bladeM.perimeter,
-    advantage: bladeM.area > 0 ? lipM.area / bladeM.area : Infinity,
+    advantage: lipM.area / bladeM.area,
     widest,
     headroom: BUILD_LIMIT_MM - widest,
     fits: Math.max(part.size[0], part.size[1], part.size[2]) <= BUILD_LIMIT_MM,
@@ -312,10 +357,14 @@ export function analyzePart(part) {
 }
 
 export function massGrams(volumeMm3, densityGcm3) {
+  requireNonNegativeFinite(volumeMm3, "volume_mm3");
+  requirePositiveFinite(densityGcm3, "density_gcm3");
   return (volumeMm3 / 1000) * densityGcm3;
 }
 
 export function costUsd(massG, pricePerKg) {
+  requireNonNegativeFinite(massG, "mass_g");
+  requireNonNegativeFinite(pricePerKg, "price_per_kg");
   return (massG / 1000) * pricePerKg;
 }
 
@@ -390,7 +439,8 @@ const proofCache = new Map();
 // One cached digest-stamped payload per state key. The on-page fingerprint,
 // JSON export, CSV export and Markdown report all stamp this identical digest.
 export function proofBrief(model, state) {
-  const key = labStateKey(state);
+  const modelKey = sha256Hex(canonicalize(model));
+  const key = `${modelKey}|${labStateKey(state)}`;
   const hit = proofCache.get(key);
   if (hit) return hit;
   const core = proofCore(model, state);

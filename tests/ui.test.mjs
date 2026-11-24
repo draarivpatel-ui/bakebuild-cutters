@@ -114,8 +114,24 @@ test('tabs() wires roving tabindex, arrow keys, and panel visibility', async () 
     assert.equal(a.getAttribute('aria-selected'), 'true', 'arrow key wraps to the first tab');
     a.dispatch('keydown', { key: 'ArrowLeft' });
     assert.equal(b.getAttribute('aria-selected'), 'true', 'arrow key wraps backwards');
+    b.dispatch('keydown', { key: 'Home' });
+    assert.equal(a.getAttribute('aria-selected'), 'true', 'Home moves to the first tab');
+    a.dispatch('keydown', { key: 'End' });
+    assert.equal(b.getAttribute('aria-selected'), 'true', 'End moves to the last tab');
     select('d3', true);
     assert.equal(a.getAttribute('aria-selected'), 'true');
+  });
+});
+
+test('tabs() returns a harmless no-op for an empty tablist', async () => {
+  const ui = await loadUi();
+  await withDom(() => {
+    const list = ui.h('div', { role: 'tablist' });
+    let calls = 0;
+    const select = ui.tabs(list, {}, () => { calls += 1; });
+    assert.equal(typeof select, 'function');
+    assert.equal(calls, 0, 'empty input does not manufacture a selection');
+    assert.doesNotThrow(() => select('missing'));
   });
 });
 
@@ -172,6 +188,21 @@ test('copy() prefers the clipboard API and falls back to a hidden textarea', asy
   });
 });
 
+test('copy() reports failure instead of a false success when every clipboard path fails', async () => {
+  const ui = await loadUi();
+  await withDom(async (doc) => {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { clipboard: { writeText: () => Promise.reject(new Error('denied')) } }
+    });
+    doc.execCommand = () => false;
+    const ok = await ui.copy('hash-789');
+    assert.equal(ok, false);
+    assert.match(textContentDeep(doc.querySelector('.toast')), /copy failed|could not copy/i);
+    assert.ok(!/Copied to clipboard/.test(textContentDeep(doc.querySelector('.toast'))));
+  });
+});
+
 test('toast() reuses one status element and reports the latest message', async () => {
   const ui = await loadUi();
   await withDom((doc) => {
@@ -200,7 +231,7 @@ test('index.html declares all viewer ids, accessible tabs, and a noscript fallba
   assert.match(html, /data-tab="d3" aria-selected="true"/);
   assert.match(html, /data-tab="d2" aria-selected="false"/);
   assert.match(html, /<noscript>/);
-  assert.match(html, /<main id="main-content">/);
+  assert.match(html, /<main id="main-content" tabindex="-1">/);
   assert.match(html, /<a class="skip-link skip" href="#main-content">/);
 });
 

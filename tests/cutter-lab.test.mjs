@@ -179,6 +179,17 @@ test('b64urlDecode rejects non-alphabet characters and bad lengths', () => {
   }
 });
 
+test('b64urlDecode rejects non-canonical trailing pad bits', () => {
+  // In unpadded base64url, a final 2-character quantum carries 4 zero pad bits
+  // and a final 3-character quantum carries 2 zero pad bits. Mutations that
+  // decode to the same bytes are malformed aliases, not alternate valid input.
+  assert.equal(L.b64urlDecode('AA')[0], 0);
+  assert.deepEqual([...L.b64urlDecode('AAA')], [0, 0]);
+  for (const bad of ['AB', 'Af', 'AAB', 'AA-']) {
+    assert.throws(() => L.b64urlDecode(bad), /invalid base64url/);
+  }
+});
+
 /* ------------------------------------------------------------- Hash codec */
 
 test('encodeLabState emits a bbclab= base64url hash', () => {
@@ -367,6 +378,14 @@ test('printability fails closed on zero, negative and non-finite input', () => {
   }
 });
 
+test('printability never upgrades two invalid negative dimensions to a passing ratio', () => {
+  for (const [w, n] of [[-1, -1], [-2, -1], [-0.8, -0.4]]) {
+    const pr = L.printability(w, n);
+    assert.equal(pr.code, 'fail', `${w}/${n}`);
+    assert.match(pr.detail, /positive|invalid/i);
+  }
+});
+
 /* ------------------------------------------------------ Mass and costing */
 
 for (const p of model.parts) {
@@ -388,6 +407,38 @@ test('mass ordering follows density at fixed volume', () => {
 test('cost scales with mass and price per kg', () => {
   assert.equal(L.costUsd(1000, 20), 20);
   assert.ok(Math.abs(L.costUsd(10.4, 24) - 0.2496) < 1e-9);
+});
+
+test('mass and cost reject negative or non-finite physical inputs', () => {
+  for (const bad of [-1, NaN, Infinity, -Infinity]) {
+    assert.throws(() => L.massGrams(bad, 1.27), /volume/i);
+    assert.throws(() => L.massGrams(1000, bad), /density/i);
+    assert.throws(() => L.costUsd(bad, 20), /mass/i);
+    assert.throws(() => L.costUsd(10, bad), /price/i);
+  }
+  assert.equal(L.massGrams(0, 1.27), 0);
+  assert.equal(L.costUsd(0, 20), 0);
+});
+
+test('corrupt negative model geometry cannot be stamped into a proof brief', () => {
+  const corrupt = JSON.parse(JSON.stringify(model));
+  corrupt.parts[0].volume_mm3 = -10;
+  assert.throws(() => L.proofBrief(corrupt, ST), /volume/i);
+});
+
+test('corrupt wall measurements and missing measured sections fail closed', () => {
+  const badWall = JSON.parse(JSON.stringify(model));
+  badWall.parts[0].wall.min = -0.1;
+  assert.throws(() => L.labRows(badWall, ST), /wall/i);
+
+  const invertedWall = JSON.parse(JSON.stringify(model));
+  invertedWall.parts[0].wall.min = 1.2;
+  invertedWall.parts[0].wall.mean = 0.8;
+  assert.throws(() => L.labRows(invertedWall, ST), /wall/i);
+
+  const missingSection = JSON.parse(JSON.stringify(model));
+  missingSection.parts[0].plan = missingSection.parts[0].plan.filter((s) => s.z !== 18);
+  assert.throws(() => L.analyzePart(missingSection.parts[0]), /z=18|blade|section/i);
 });
 
 test('labRows computes the full matrix for a nozzle and filament', () => {
@@ -445,6 +496,26 @@ test('proofBrief caches one stamped payload per state key', () => {
   const c = L.proofBrief(model, { ...ST, nozzle: 0.6 });
   assert.notEqual(a.digest, c.digest);
 });
+
+test('proofBrief cache is keyed by canonical model content, not state alone', () => {
+  const baseline = L.proofBrief(model, ST);
+  const changedModel = JSON.parse(JSON.stringify(model));
+  changedModel.parts[1].wall.min = R4ForTest(changedModel.parts[1].wall.min + 0.001);
+  const changed = L.proofBrief(changedModel, ST);
+  assert.notEqual(changed.digest, baseline.digest);
+  assert.equal(JSON.parse(changed.canonicalCore).cutters[1].wallMinMm, changedModel.parts[1].wall.min);
+  assert.equal(L.proofBrief(changedModel, { ...ST }), changed, 'identical model and state still hit the cache');
+
+  const mutable = JSON.parse(JSON.stringify(model));
+  const before = L.proofBrief(mutable, ST);
+  mutable.parts[1].wall.min = R4ForTest(mutable.parts[1].wall.min + 0.001);
+  const after = L.proofBrief(mutable, ST);
+  assert.notEqual(after.digest, before.digest, 'mutating the same object must invalidate the cached proof');
+});
+
+function R4ForTest(v) {
+  return Math.round(v * 10000) / 10000;
+}
 
 for (const nozzle of L.NOZZLES) {
   test(`digest parity across all four surfaces at ${nozzle} mm`, () => {
@@ -657,7 +728,7 @@ test('lab-ui self-test runner reports all checks passing', async () => {
   });
 });
 
-test('lab-ui setSelected marks rows and dims sibling series', async () => {
+test('lab-ui setSelected marks rows and exposes selection state in both charts', async () => {
   const mod = await loadLabUi();
   await withDom(() => {
     const root = document.createElement('div');
@@ -666,8 +737,15 @@ test('lab-ui setSelected marks rows and dims sibling series', async () => {
     const rows = api.elements.tbody.childNodes.filter((n) => n.nodeType === 1);
     assert.equal(rows[0].getAttribute('aria-selected'), 'true');
     assert.equal(rows[1].getAttribute('aria-selected'), 'false');
+    const bars = api.elements.barsSvg.querySelectorAll('.lab-bar-group');
+    assert.equal(bars[0].getAttribute('aria-pressed'), 'true');
+    assert.equal(bars[1].getAttribute('aria-pressed'), 'false');
+    const points = api.elements.frontierSvg.querySelectorAll('.lab-pt');
+    assert.ok(points.some((p) => p.getAttribute('aria-pressed') === 'true'), 'selected cutter markers expose pressed state');
+    assert.ok(points.some((p) => p.getAttribute('aria-pressed') === 'false'), 'unselected cutter markers expose unpressed state');
     api.setSelected(null);
     assert.equal(rows[0].getAttribute('aria-selected'), 'false');
+    assert.ok(api.elements.barsSvg.querySelectorAll('.lab-bar-group').every((g) => g.getAttribute('aria-pressed') === 'false'));
   });
 });
 
