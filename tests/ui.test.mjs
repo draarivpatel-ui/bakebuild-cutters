@@ -283,6 +283,8 @@ test('viewer.js declares camera presets, colour resolution, and a WebGL fallback
   for (const view of ['iso', 'top', 'front', 'side']) assert.match(viewer, new RegExp(`\\b${view}:`));
   assert.match(viewer, /new T\.WebGLRenderer/);
   assert.match(viewer, /catch \(err\) \{\s*return null;/);
+  assert.match(viewer, /horizontalHalf = Math\.atan\(Math\.tan\(verticalHalf\) \* Math\.max\(camera\.aspect, 0\.01\)\)/);
+  assert.match(viewer, /limitingHalf = Math\.min\(verticalHalf, horizontalHalf\)/);
   assert.match(viewer, /setVisible|setHighlight|setWireframe|frame|stats/);
 });
 

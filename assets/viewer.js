@@ -119,7 +119,10 @@ export async function createViewer(host, { meshes, edgeAngle = 24, onPick, label
     const v = VIEWS[view];
     camera.up.set(...v.up);
     const dir = new T.Vector3(...v.dir).normalize();
-    const dist = (radius / Math.sin(T.MathUtils.degToRad(camera.fov) / 2)) * 0.95;
+    const verticalHalf = T.MathUtils.degToRad(camera.fov) / 2;
+    const horizontalHalf = Math.atan(Math.tan(verticalHalf) * Math.max(camera.aspect, 0.01));
+    const limitingHalf = Math.min(verticalHalf, horizontalHalf);
+    const dist = (radius / Math.sin(limitingHalf)) * 1.04;
     controls.target.copy(center);
     camera.position.copy(center).addScaledVector(dir, dist);
     camera.near = Math.max(dist / 200, 0.05);
