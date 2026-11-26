@@ -755,8 +755,8 @@ test('lab-ui setSelected marks rows and exposes selection state in both charts',
     const api = mod.mountLab({ root, model, onSelect: () => {} });
     api.setSelected('cutter_1_benzene_ring');
     const rows = api.elements.tbody.childNodes.filter((n) => n.nodeType === 1);
-    assert.equal(rows[0].getAttribute('aria-selected'), 'true');
-    assert.equal(rows[1].getAttribute('aria-selected'), 'false');
+    assert.equal(rows[0].getAttribute('aria-current'), 'true');
+    assert.equal(rows[1].getAttribute('aria-current'), 'false');
     const bars = api.elements.barsSvg.querySelectorAll('.lab-bar-group');
     assert.equal(bars[0].getAttribute('aria-pressed'), 'true');
     assert.equal(bars[1].getAttribute('aria-pressed'), 'false');
@@ -764,7 +764,7 @@ test('lab-ui setSelected marks rows and exposes selection state in both charts',
     assert.ok(points.some((p) => p.getAttribute('aria-pressed') === 'true'), 'selected cutter markers expose pressed state');
     assert.ok(points.some((p) => p.getAttribute('aria-pressed') === 'false'), 'unselected cutter markers expose unpressed state');
     api.setSelected(null);
-    assert.equal(rows[0].getAttribute('aria-selected'), 'false');
+    assert.equal(rows[0].getAttribute('aria-current'), 'false');
     assert.ok(api.elements.barsSvg.querySelectorAll('.lab-bar-group').every((g) => g.getAttribute('aria-pressed') === 'false'));
   });
 });

@@ -159,7 +159,7 @@ td.num, th.num { text-align: right; font-family: var(--font-data); font-variant-
 td.data, td .data { font-family: var(--font-data); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: var(--accent-wash); }
-tbody tr[aria-selected="true"], tbody tr.is-selected { background: var(--accent-wash); box-shadow: inset 4px 0 0 var(--accent); }
+tbody tr[aria-current="true"], tbody tr.is-selected { background: var(--accent-wash); box-shadow: inset 4px 0 0 var(--accent); }
 tbody tr:focus-visible { outline-offset: -2px; }
 tfoot td { font-weight: 600; background: var(--color-paper-2); border-bottom: 0; }
 .filters { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -251,4 +251,30 @@ svg .dimtext { font-size: 12px; paint-order: stroke; stroke: var(--color-paper);
 }
 @media (forced-colors: active) {
   .btn[aria-pressed="true"], .seg button[aria-selected="true"], .seg button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}
+
+@media print {
+  @page { size: letter; margin: 12mm; }
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #111 !important; overflow: visible !important; }
+  *, *::before, *::after { animation: none !important; box-shadow: none !important; text-shadow: none !important; transition: none !important; }
+  .skip, .skip-link, .nav, .toolbar, .canvas, .hint, .legend, .fallback, .toast,
+  .lab-controls, .lab-actions, .file .actions, button { display: none !important; }
+  .titleblock, .panel, .bench, .note, .inspector, .analytics-card, .lab-chart, .lab-proof,
+  .table-wrap, .file, .status-banner { background: #fff !important; color: #111 !important; border-color: #666 !important; }
+  .titleblock { display: block; border-bottom: 1.5pt solid #111; padding: 0 0 5mm; }
+  .titleblock > * { border: 0; padding: 1mm 0; }
+  .stage, section { padding: 0 0 7mm; border-bottom: 0; }
+  .stage-grid, .notes, .lab-grid { display: block; min-height: 0; }
+  .inspector { border: 0; padding: 0 0 4mm; }
+  .head { display: block; margin-bottom: 2.5mm; }
+  .head h2 { font-size: 17pt; }
+  .note, .lab-chart, .bench, .table-wrap, .fit-row { break-inside: avoid; }
+  .table-wrap, .lab-checks { overflow: visible !important; max-height: none !important; }
+  table { min-width: 0; font-size: 8.5pt; }
+  th, td { padding: 1.4mm 2mm; }
+  .file { grid-template-columns: minmax(0, 2.2fr) minmax(0, 2fr) minmax(0, .8fr); }
+  .file .hash, code, .data { color: #222 !important; }
+  a { color: #111 !important; text-decoration: none; }
+  svg { max-width: 100%; }
 }

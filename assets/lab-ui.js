@@ -103,7 +103,7 @@ export function mountLab({ root, model, onSelect }) {
   function renderTable() {
     const rows = L.labRows(model, state);
     tbody.replaceChildren(...rows.map((r) => {
-      const tr = h("tr", { tabindex: "0", "data-id": r.id, "aria-selected": String(state.sel === r.id) },
+      const tr = h("tr", { tabindex: "0", "data-id": r.id, "aria-current": String(state.sel === r.id) },
         h("td", { text: `${r.label}: ${r.title}` }),
         h("td", { class: "num", text: fmt(r.lipArea, 1) }),
         h("td", { class: "num", text: fmt(r.bladeArea, 1) }),
@@ -277,7 +277,7 @@ export function mountLab({ root, model, onSelect }) {
   function applySel() {
     state.sel = state.sel || null;
     [...tbody.childNodes].forEach((tr) => {
-      if (tr.nodeType === 1) tr.setAttribute("aria-selected", String(tr.getAttribute("data-id") === state.sel));
+      if (tr.nodeType === 1) tr.setAttribute("aria-current", String(tr.getAttribute("data-id") === state.sel));
     });
     renderFrontier();
     renderBars();

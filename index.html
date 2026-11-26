@@ -265,7 +265,7 @@ try {
   function select(id, { toggle = true } = {}) {
     selected = toggle ? (selected === id ? null : id) : id;
     if (viewer) viewer.setHighlight(selected);
-    document.querySelectorAll("#part-rows tr").forEach((r) => r.setAttribute("aria-selected", String(r.dataset.id === selected)));
+    document.querySelectorAll("#part-rows tr").forEach((r) => r.setAttribute("aria-current", String(r.dataset.id === selected)));
     if (labApi) labApi.setSelected(selected);
     drawPlan();
     inspect();
@@ -273,7 +273,7 @@ try {
 
   // ---- measurements table
   $("#part-rows").replaceChildren(...parts.map((p) => {
-    const tr = h("tr", { tabindex: 0, "aria-selected": "false", "data-id": p.id },
+    const tr = h("tr", { tabindex: 0, "aria-current": "false", "data-id": p.id },
       h("td", { text: p.label }),
       h("td", { text: p.title }),
       h("td", { class: "num", text: num(p.size[0], 2) }),
