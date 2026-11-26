@@ -274,6 +274,14 @@ test('download bench computes in-browser SHA-256 digests from served file bytes'
   assert.ok(fs.existsSync(path.join(ROOT, 'generate_cutters.py')));
 });
 
+test('mobile viewer and lab controls reserve 44px touch targets', () => {
+  const css = read('assets/sheet.css');
+  const mobile = css.slice(css.indexOf('@media (max-width: 520px)'));
+  assert.match(mobile, /\.btn, \.seg button, \.chip-btn \{[^}]*min-width: 44px/);
+  assert.match(mobile, /\.btn, \.seg button, \.chip-btn \{[^}]*min-height: 44px/);
+  assert.match(mobile, /\.btn, \.seg button, \.chip-btn \{[^}]*padding: 11px 13px/);
+});
+
 test('viewer.js declares camera presets, colour resolution, and a WebGL fallback path', () => {
   const viewer = read('assets/viewer.js');
   assert.match(viewer, /export function cssColor/);
