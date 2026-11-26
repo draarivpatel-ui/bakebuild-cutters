@@ -21,7 +21,7 @@ The page's FDM printability lab (`assets/cutter-lab.js`, pure deterministic ESM,
 
 ## Testing
 
-- `npm test` runs the Node suite (`node --test`, 442 tests): unit tests for `assets/ui.js` and `assets/cutter-lab.js` (SHA-256 against node:crypto over a 256-length sweep, canonical JSON, the hash codec, geometry cross-checks, the nozzle x filament matrix, CSV safety and digest parity), DOM interaction tests, page contracts and repository compliance scans.
+- `npm test` runs the Node suite (`node --test`, 443 tests): unit tests for `assets/ui.js` and `assets/cutter-lab.js` (SHA-256 against node:crypto over a 256-length sweep, canonical JSON, the hash codec, geometry cross-checks, the nozzle x filament matrix, CSV safety and digest parity), DOM interaction tests, page contracts and repository compliance scans.
 - `python3 -m pytest -q tests/` runs the 66-test geometry suite over the shipped STEP and STL files via `tools/geometry_checks.py` (standard library plus pytest; build123d is not required).
 - `python3 tools/inspect_cad.py` regenerates `assets/model.json` from the STEP files (needs build123d and shapely).
 - `DEVPOST_UPGRADE.md` records the repair log and verification for this revamp.

@@ -851,3 +851,12 @@ test('mobile layout guard: lab grids use minmax(0,1fr) and scroll wraps', () => 
   assert.match(css, /min-width:\s*0/);
   assert.match(css, /\.table-wrap\s*\{[^}]*overflow-x:\s*auto/);
 });
+
+test('csvCell keeps negative numbers numeric while escaping invisible formula prefixes', () => {
+  assert.equal(L.csvCell(-2), '-2');
+  for (const input of ['\u200b=1+1', '\u061c+2', '\u00a0@sum', '\tx']) {
+    const escaped = L.csvCell(input);
+    const first = escaped.charAt(0) === '"' ? escaped.charAt(1) : escaped.charAt(0);
+    assert.equal(first, "'", input);
+  }
+});
