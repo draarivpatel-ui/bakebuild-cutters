@@ -20,7 +20,7 @@ python3 -m pytest -q tests/       # geometry, STEP, STL and invariant tests
 python3 tools/geometry_checks.py  # standalone STL/STEP report
 ```
 
-All 96 tests pass. Headless Chrome at 1280x800 and 390x844 reports zero console errors and no horizontal overflow.
+At the time of this upgrade all 96 tests passed. The current suite counts are in README.md. Headless Chrome at 1280x800 and 390x844 reports zero console errors and no horizontal overflow.
 
 ## What was not verified
 

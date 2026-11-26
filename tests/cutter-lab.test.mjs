@@ -378,6 +378,13 @@ test('printability fails closed on zero, negative and non-finite input', () => {
   }
 });
 
+test('printability treats a saturated huge ratio as printable, not invalid', () => {
+  const r = L.printability(1e100, 1e-308);
+  assert.equal(r.ratio, Infinity);
+  assert.equal(r.code, 'good');
+  assert.match(r.detail, /two or more perimeters/);
+});
+
 test('printability never upgrades two invalid negative dimensions to a passing ratio', () => {
   for (const [w, n] of [[-1, -1], [-2, -1], [-0.8, -0.4]]) {
     const pr = L.printability(w, n);
@@ -418,6 +425,11 @@ test('mass and cost reject negative or non-finite physical inputs', () => {
   }
   assert.equal(L.massGrams(0, 1.27), 0);
   assert.equal(L.costUsd(0, 20), 0);
+});
+
+test('mass and cost reject finite inputs whose results overflow', () => {
+  assert.throws(() => L.massGrams(1e308, 1e100), /overflows/);
+  assert.throws(() => L.costUsd(1e308, 1e100), /overflows/);
 });
 
 test('corrupt negative model geometry cannot be stamped into a proof brief', () => {
@@ -462,6 +474,14 @@ test('csvCell prefixes formula-leading characters with an apostrophe', () => {
   }
   // a leading CR is apostrophe-prefixed and then quoted for CSV validity
   assert.equal(L.csvCell('\rx'), '"\'\rx"');
+});
+
+test('csvCell guards formula payloads hidden behind whitespace or invisible characters', () => {
+  for (const v of [' =1+1', '\n+2', '\u200b@sum', '\ufeff=cmd']) {
+    const escaped = L.csvCell(v);
+    const firstContentChar = escaped.charAt(0) === '"' ? escaped.charAt(1) : escaped.charAt(0);
+    assert.equal(firstContentChar, "'", JSON.stringify(v));
+  }
 });
 
 test('csvCell leaves plain values untouched and handles null', () => {

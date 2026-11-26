@@ -283,7 +283,7 @@ export function printability(wallMinMm, nozzleMm) {
   const ratio = wallMinMm / nozzleMm;
   if (typeof wallMinMm !== "number" || typeof nozzleMm !== "number" ||
       !Number.isFinite(wallMinMm) || !Number.isFinite(nozzleMm) ||
-      wallMinMm <= 0 || nozzleMm <= 0 || !Number.isFinite(ratio)) {
+      wallMinMm <= 0 || nozzleMm <= 0 || Number.isNaN(ratio)) {
     return { ratio, code: "fail", label: "FAIL", detail: "wall and nozzle must be positive finite millimetre values" };
   }
   if (ratio < 1) {
@@ -359,13 +359,17 @@ export function analyzePart(part) {
 export function massGrams(volumeMm3, densityGcm3) {
   requireNonNegativeFinite(volumeMm3, "volume_mm3");
   requirePositiveFinite(densityGcm3, "density_gcm3");
-  return (volumeMm3 / 1000) * densityGcm3;
+  const grams = (volumeMm3 / 1000) * densityGcm3;
+  if (!Number.isFinite(grams)) throw new RangeError("mass_g overflows the finite number range");
+  return grams;
 }
 
 export function costUsd(massG, pricePerKg) {
   requireNonNegativeFinite(massG, "mass_g");
   requireNonNegativeFinite(pricePerKg, "price_per_kg");
-  return (massG / 1000) * pricePerKg;
+  const cost = (massG / 1000) * pricePerKg;
+  if (!Number.isFinite(cost)) throw new RangeError("cost_usd overflows the finite number range");
+  return cost;
 }
 
 export function labRows(model, state) {
@@ -484,7 +488,8 @@ export function tamperDemo(model, state) {
 
 export function csvCell(v) {
   let s = v === null || v === undefined ? "" : String(v);
-  if (/^[\t\r=+\-@]/.test(s)) s = "'" + s;
+  const first = s.replace(/^[\s\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]+/, "").charAt(0);
+  if (/^[\t\r]/.test(s) || (first !== "" && "=+-@".includes(first))) s = "'" + s;
   if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
 }
