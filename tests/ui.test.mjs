@@ -322,7 +322,7 @@ test('no shipped repository file contains AI disclosures or model names', () => 
 test('no personal contact details leak into repository files', () => {
   const bad = allTextFiles().filter((f) => {
     const t = fs.readFileSync(f, 'utf8');
-    return /[a-z0-9._%+-]+@gmail\.com/i.test(t) || /5019\s+Exampleton\s+Manor/i.test(t);
+    return /[a-z0-9._%+-]+@gmail\.com/i.test(t) || /\b\d{3,5}\s+[A-Z][a-z]+\s+(Manor|Drive|Dr|Lane|Ln|Street|St|Road|Rd|Court|Ct|Way)\b/.test(t) || /\(?\b\d{3}\)?[-.\s]\d{3}[-.]\d{4}\b/.test(t);
   }).map((f) => path.relative(ROOT, f));
   assert.deepEqual(bad, []);
 });
